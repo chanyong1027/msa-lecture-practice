@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: gateway-server
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: order-route
+              uri: lb://order-service
+              predicates:
+                - Path=/orders/**
+            - id: product-route
+              uri: lb://product-service
+              predicates:
+                - Path=/products/**
+            - id: payment-route
+              uri: lb://payment-service
+              predicates:
+                - Path=/payments/**
+            # 라우트 4: 회원 (일단 이렇게 적어본다) — payment-route 아래에 이어서
+            - id: user-route
+              uri: lb://cart-service
+              predicates:
+                - Path=/users/*/cart/**
+
+            # 라우트 5: 장바구니
+            - id: cart-route
+              uri: lb://user-service
+              predicates:
+                - Path=/users/**
+
+            - id: seller-route
+              uri: lb://seller-service
+              predicates:
+                  - Path=/sellers/**
+
+            - id: settlement-route
+              uri: lb://settlement-service
+              predicates:
+                      - Path=/settlements/**
+          default-filters:
+            - AddResponseHeader=X-Passed-Through, gateway-server
+
+server:
+  port: 8000
+
+management:
+  endpoint:
+    gateway:
+      access: read_only
+  endpoints:
+    web:
+      exposure:
+        include: gateway
+
+# 전화번호부의 위치 — 게이트웨이도 여기서 명부 사본을 받아온다 (최상위 레벨에 추가)
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka   # defaultZone 은 맵의 키라서 camelCase
+  instance:
+    prefer-ip-address: true
